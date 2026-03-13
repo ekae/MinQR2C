@@ -7,3 +7,5 @@ __pycache__/
 .venv/
 venv/
 env/
+.7z
+.zip
