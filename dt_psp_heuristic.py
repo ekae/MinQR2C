@@ -196,7 +196,7 @@ class DTPSPHeuristic:
         """
         self.edge_to_faces = edge_to_faces
 
-    def run(self, p1=True, p2=True, p3=True, st=True) -> nx.Graph:
+    def run(self, p1=True, ear=True, p2=True, p3=True, st=True) -> nx.Graph:
         """
         Execute the full DT-PSP three-phase pipeline.
         params p1, p2, p3, st: Booleans to enable/disable each phase of the heuristic.
@@ -206,7 +206,7 @@ class DTPSPHeuristic:
             print(f"Executing DT-PSP Heuristic (D_max={self.d_max})...")
         
         if p1:
-            self.phase_1_pruning()
+            self.phase_1_pruning(ear=ear)
 
             # Start following phase with the pruned boundary edges
             self.graph = nx.Graph(self.boundary_edges)
@@ -229,7 +229,7 @@ class DTPSPHeuristic:
 
     # --- Phase 1: Pruning ---
 
-    def phase_1_pruning(self):
+    def phase_1_pruning(self,ear=True):
         """
         Phase 1: Pruning edges from the Delaunay Triangulation to form a 2-connected path.
         Iteratively removes edges with large apex angles until a 2-connected boundary is formed.
@@ -277,10 +277,10 @@ class DTPSPHeuristic:
             # self.graph = gt.compute_dist_cartesian(self.graph)
 
         disconnected_nodes = set(self.graph.nodes()) - self.boundary_nodes
-        if disconnected_nodes:
+        if disconnected_nodes and ear:
             if self.verbose:
                 print(f"Adding ears to connect {len(disconnected_nodes)} disconnected nodes. (ADDEARS procedure)") 
-            self._add_ears()
+            self._add_ears(disconnected_nodes)
 
     def _get_nearest_apex(self, edge: Tuple[str, str], omit_node: Optional[str] = None) -> Optional[str]:
         """
@@ -333,13 +333,11 @@ class DTPSPHeuristic:
             # If no valid shortcut nor exist in the boundary nodes, the edge remains a boundary edge
             self.boundary_edges.append(edge) 
 
-    def _add_ears(self):
+    def _add_ears(self, disconnected):
         """
         Ensure connectivity for nodes not reached by the pruning cycle (ADDEARS procedure).
         Attempts to connect disconnected ground nodes with minimal edge lengths.
         """
-        all_nodes = set(self.graph.nodes())
-        disconnected = all_nodes - self.boundary_nodes
         if not disconnected: 
             return
         
@@ -507,19 +505,27 @@ class DTPSPHeuristic:
             # Remove direct edges along the cycle path
             if self.graph.has_edge(u, v):
                 self.graph.remove_edge(u, v)
+                if (u, v) in self.boundary_edges: self.boundary_edges.remove((u, v))
+                elif (v, u) in self.boundary_edges: self.boundary_edges.remove((v, u))
             if self.graph.has_edge(v, w):
                 self.graph.remove_edge(v, w)
+                if (v, w) in self.boundary_edges: self.boundary_edges.remove((v, w))
+                elif (w, v) in self.boundary_edges: self.boundary_edges.remove((w, v))
             if self.graph.has_edge(w, u):
                 self.graph.remove_edge(w, u)
+                if (w, u) in self.boundary_edges: self.boundary_edges.remove((w, u))
+                elif (u, w) in self.boundary_edges: self.boundary_edges.remove((u, w))
             
             # Add junction node
             j_node = f"J{self.junction_count}"
             self.junction_count += 1
+            self.boundary_nodes.add(j_node)
             self.graph.add_node(j_node, pos=(opt_p.x, opt_p.y), type='junction_node')
             self.pos[j_node] = (opt_p.x, opt_p.y)
             
             # Connect junction to terminals
             for target in [u, v, w]:
+                self.boundary_edges.append((j_node, target))
                 self.graph.add_edge(j_node, target, length=math.dist(self.pos[j_node], self.pos[target]))
 
     def _steinerize_all_edges(self):
@@ -706,7 +712,7 @@ class DTPSPResult(NamedTuple):
     boundary_nodes: list
     boundary_edges: list
 
-def g2con_from_dt(dln_graph: Any, edge_to_faces: Dict, d_max: float, p1: bool = True, p2: bool = True, p3: bool = True, st: bool = True, verbose: bool = True):
+def g2con_from_dt(dln_graph: Any, edge_to_faces: Dict, d_max: float, p1: bool = True, ear: bool =True, p2: bool = True, p3: bool = True, st: bool = True, verbose: bool = True):
     """
     Legacy wrapper for the DTPSPHeuristic class to maintain compatibility with existing code.
     
@@ -723,7 +729,7 @@ def g2con_from_dt(dln_graph: Any, edge_to_faces: Dict, d_max: float, p1: bool = 
     """
     h = DTPSPHeuristic(dln_graph, d_max, verbose)
     h.set_edge_faces(edge_to_faces)
-    g = h.run(p1=p1, p2=p2, p3=p3, st=st)
+    g = h.run(p1=p1, ear=ear, p2=p2, p3=p3, st=st)
     
     is_ham = len(h.boundary_nodes) == len(dln_graph.nodes())
     sol_len = sum(d.get('length', 0) for _, _, d in g.edges(data=True))
