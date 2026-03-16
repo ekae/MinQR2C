@@ -4,7 +4,7 @@ import math
 import itertools
 import networkx as nx
 import numpy as np
-from collections import defaultdict
+from collections import defaultdict, Counter
 from shapely.geometry import Point, LineString
 from shapely import affinity
 from typing import Dict, List, Tuple, Set, Optional, Any, NamedTuple
@@ -341,27 +341,68 @@ class DTPSPHeuristic:
         if not disconnected: 
             return
         
-        
-        nb_edges_heapq = [] # Edges connecting boundary nodes to disconnected nodes, prioritized by length
-        non_nb_edges_heapq = [] # Edges connecting disconnected nodes to each other, prioritized by length
+        # 1. Initialize tracking structures for O(1) lookups
+        # vertex_degrees tracks how many times a node appears in self.boundary_edges
+        vertex_degrees = Counter()
+        for u, v in self.boundary_edges:
+            vertex_degrees[u] += 1
+            vertex_degrees[v] += 1
+
+        boundary_set = set(self.boundary_edges)
+        boundary_edges_heapq = [] 
+        non_boundary_edges_heapq = []
+
+        # 2. Build Heaps
         for u in disconnected:
             for v in self.graph.neighbors(u):
+                weight = self.graph[u][v].get('length', math.inf)
+                edge = (u, v)
                 if v in self.boundary_nodes:
-                    heapq.heappush(nb_edges_heapq, (self.graph[u][v].get('length', math.inf), (u, v)))
+                    heapq.heappush(boundary_edges_heapq, (weight, edge))
                 else:
-                    heapq.heappush(non_nb_edges_heapq, (self.graph[u][v].get('length', math.inf), (u, v)))
+                    heapq.heappush(non_boundary_edges_heapq, (weight, edge))
         
-        while nb_edges_heapq:
-            _, pop_edge = heapq.heappop(nb_edges_heapq)
-            degree_count = sum((u, v).count(pop_edge[0]) for u, v in self.boundary_edges)
-            if degree_count < 2 and ((pop_edge[0],pop_edge[1]) not in self.boundary_edges and (pop_edge[1],pop_edge[0]) not in self.boundary_edges):
-                self.boundary_edges.append(pop_edge)
+        # Helper to process heaps and avoid repeating code
+        def process_heap(heap):
+            while heap:
+                _, (u_pop, v_pop) = heapq.heappop(heap)
+                
+                # Check degree of the disconnected node (u_pop)
+                # and ensure the edge (or its reverse) isn't already present
+                if vertex_degrees[u_pop] < 2:
+                    if (u_pop, v_pop) not in boundary_set and (v_pop, u_pop) not in boundary_set:
+                        # Update all tracking structures
+                        new_edge = (u_pop, v_pop)
+                        self.boundary_edges.append(new_edge)
+                        boundary_set.add(new_edge)
+                        vertex_degrees[u_pop] += 1
+                        vertex_degrees[v_pop] += 1
 
-        while non_nb_edges_heapq:
-            _, pop_edge = heapq.heappop(non_nb_edges_heapq)
-            degree_count = sum((u, v).count(pop_edge[0]) for u, v in self.boundary_edges)
-            if degree_count < 2 and ((pop_edge[0],pop_edge[1]) not in self.boundary_edges and (pop_edge[1],pop_edge[0]) not in self.boundary_edges):
-                self.boundary_edges.append(pop_edge)
+        # 3. Execute logic for both heaps
+        process_heap(non_boundary_edges_heapq)
+        process_heap(boundary_edges_heapq)
+        
+        # boundary_edges_heapq = [] # Edges connecting boundary nodes to disconnected nodes, prioritized by length
+        # non_boundary_edges_heapq = [] # Edges connecting disconnected nodes to each other, prioritized by length
+        # for u in disconnected:
+        #     for v in self.graph.neighbors(u):
+        #         if v in self.boundary_nodes:
+        #             heapq.heappush(boundary_edges_heapq, (self.graph[u][v].get('length', math.inf), (u, v)))
+        #         else:
+        #             heapq.heappush(non_boundary_edges_heapq, (self.graph[u][v].get('length', math.inf), (u, v)))
+        
+        # while non_boundary_edges_heapq:
+        #     _, pop_edge = heapq.heappop(non_boundary_edges_heapq)
+        #     degree_count = sum((u, v).count(pop_edge[0]) for u, v in self.boundary_edges)
+        #     if degree_count < 2 and ((pop_edge[0],pop_edge[1]) not in self.boundary_edges and (pop_edge[1],pop_edge[0]) not in self.boundary_edges):
+        #         self.boundary_edges.append(pop_edge)
+
+        # while boundary_edges_heapq:
+        #     _, pop_edge = heapq.heappop(boundary_edges_heapq)
+        #     degree_count = sum((u, v).count(pop_edge[0]) for u, v in self.boundary_edges)
+        #     if degree_count < 2 and ((pop_edge[0],pop_edge[1]) not in self.boundary_edges and (pop_edge[1],pop_edge[0]) not in self.boundary_edges):
+        #         self.boundary_edges.append(pop_edge)
+
 
     # --- Phase 2: Steiner Optimization ---
 
