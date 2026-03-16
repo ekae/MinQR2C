@@ -381,28 +381,6 @@ class DTPSPHeuristic:
         # 3. Execute logic for both heaps
         process_heap(non_boundary_edges_heapq)
         process_heap(boundary_edges_heapq)
-        
-        # boundary_edges_heapq = [] # Edges connecting boundary nodes to disconnected nodes, prioritized by length
-        # non_boundary_edges_heapq = [] # Edges connecting disconnected nodes to each other, prioritized by length
-        # for u in disconnected:
-        #     for v in self.graph.neighbors(u):
-        #         if v in self.boundary_nodes:
-        #             heapq.heappush(boundary_edges_heapq, (self.graph[u][v].get('length', math.inf), (u, v)))
-        #         else:
-        #             heapq.heappush(non_boundary_edges_heapq, (self.graph[u][v].get('length', math.inf), (u, v)))
-        
-        # while non_boundary_edges_heapq:
-        #     _, pop_edge = heapq.heappop(non_boundary_edges_heapq)
-        #     degree_count = sum((u, v).count(pop_edge[0]) for u, v in self.boundary_edges)
-        #     if degree_count < 2 and ((pop_edge[0],pop_edge[1]) not in self.boundary_edges and (pop_edge[1],pop_edge[0]) not in self.boundary_edges):
-        #         self.boundary_edges.append(pop_edge)
-
-        # while boundary_edges_heapq:
-        #     _, pop_edge = heapq.heappop(boundary_edges_heapq)
-        #     degree_count = sum((u, v).count(pop_edge[0]) for u, v in self.boundary_edges)
-        #     if degree_count < 2 and ((pop_edge[0],pop_edge[1]) not in self.boundary_edges and (pop_edge[1],pop_edge[0]) not in self.boundary_edges):
-        #         self.boundary_edges.append(pop_edge)
-
 
     # --- Phase 2: Steiner Optimization ---
 
