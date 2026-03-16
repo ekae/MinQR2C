@@ -60,6 +60,14 @@ def get_pos(G):
     return nx.get_node_attributes(G, 'pos')
 
 def dist(graph, node_a, node_b):
+    """
+    Calculate the Euclidean distance between two nodes in the graph.
+            
+    :param graph: NetworkX Graph object.
+    :param node_a: Label of the first node.
+    :param node_b: Label of the second node.
+    :return: Euclidean distance rounded to 5 decimal places.
+    """
     dx = np.abs(graph.nodes[node_a]['pos'][0] - graph.nodes[node_b]['pos'][0])
     dy = np.abs(graph.nodes[node_a]['pos'][1] - graph.nodes[node_b]['pos'][1])
     dist = np.round(np.sqrt(np.square(dx) + np.square(dy)), 5)
@@ -74,7 +82,9 @@ def draw_graph(G, title="", disc_size=1.0, chosen_edges=None, extra_points=None,
     :param title: Plot title.
     :param disc_size: Radius R for communication coverage discs.
     :param chosen_edges: List of edges (u, v) to highlight.
-    :param extra_points: List of coordinates (x, y) for extra nodes.
+    :param extra_points: List or dictionary of coordinates for extra nodes.
+    :param extra_discs: List of coordinates for extra coverage discs.
+    :param extra_discs_layers: Number of concentric layers for the discs.
     """
     pos = get_pos(G)
     
@@ -146,6 +156,10 @@ def import_tsplib_file(filepath):
 def write_tsplib_graph(G, name="network", filepath="output.tsp"):
     """
     Export the graph coordinates to a TSPLIB compatible file.
+            
+    :param G: NetworkX Graph object.
+    :param name: Name of the problem instance.
+    :param filepath: Output path for the .tsp file.
     """
     with open(filepath, 'w') as f:
         f.write(f"NAME : {name}\n")

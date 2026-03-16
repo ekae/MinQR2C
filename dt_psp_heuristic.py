@@ -229,10 +229,12 @@ class DTPSPHeuristic:
 
     # --- Phase 1: Pruning ---
 
-    def phase_1_pruning(self,ear=True):
+    def phase_1_pruning(self, ear: bool = True):
         """
         Phase 1: Pruning edges from the Delaunay Triangulation to form a 2-connected path.
         Iteratively removes edges with large apex angles until a 2-connected boundary is formed.
+                
+        :param ear: Boolean to enable/disable the ADDEARS procedure for disconnected nodes.
         """
         if not self.edge_to_faces: 
             if self.verbose: print("Warning: edge_to_faces mapping missing. Skipping Phase 1.")
@@ -333,10 +335,12 @@ class DTPSPHeuristic:
             # If no valid shortcut nor exist in the boundary nodes, the edge remains a boundary edge
             self.boundary_edges.append(edge) 
 
-    def _add_ears(self, disconnected):
+    def _add_ears(self, disconnected: Set[str]):
         """
         Ensure connectivity for nodes not reached by the pruning cycle (ADDEARS procedure).
         Attempts to connect disconnected ground nodes with minimal edge lengths.
+                
+        :param disconnected: Set of node labels that are not yet part of the 2-connected boundary.
         """
         if not disconnected: 
             return
@@ -484,7 +488,11 @@ class DTPSPHeuristic:
             
 
     def _get_boundary_cycle(self) -> List[str]:
-        """Ordered list of nodes along the boundary cycle based on Phase 1 results."""
+        """
+        Ordered list of nodes along the boundary cycle based on Phase 1 results.
+                
+        :return: List of node labels in traversal order.
+        """
         if not self.boundary_edges:
             return []
             
@@ -513,7 +521,13 @@ class DTPSPHeuristic:
         return cycle
 
     def _apply_steiner_chain(self, chain: List[Dict], y_chain_cost: int, v_chain_cost: int):
-        """Replace the chain of triangulation edges with Steiner junctions if beneficial."""
+        """
+        Replace the chain of triangulation edges with Steiner junctions if beneficial.
+                
+        :param chain: List of dictionaries containing node triples and optimal Steiner points.
+        :param y_chain_cost: Total repeater cost for the proposed Steiner chain.
+        :param v_chain_cost: Total repeater cost for the baseline V-shape chain.
+        """
         if self.verbose:
             print(f"Applying Steiner chain (len={len(chain)}): Total Steiner Cost {y_chain_cost} vs Based Cost {v_chain_cost}")
             
@@ -548,12 +562,19 @@ class DTPSPHeuristic:
                 self.graph.add_edge(j_node, target, length=math.dist(self.pos[j_node], self.pos[target]))
 
     def _steinerize_all_edges(self):
-        """Subdivide any edge exceeding D_max into a chain of segments."""
+        """
+        Subdivide any edge exceeding D_max into a chain of segments.
+        Iterates through all edges in the current graph.
+        """
         for u, v in list(self.graph.edges()):
             self._add_steiner_path(u, v)
 
     def _find_candidate_triples(self) -> List[Tuple[str, str, str]]:
-        """Identify non-obtuse triples suitable for 3-star topological swaps."""
+        """
+        Identify non-obtuse triples suitable for 3-star topological swaps.
+                
+        :return: List of tuples (u, v, w) forming candidate 3-star trees.
+        """
         triples = []
         for v in self.graph.nodes():
             if self.graph.nodes[v].get('type') == 'steiner_node':
@@ -569,6 +590,10 @@ class DTPSPHeuristic:
     def _optimize_3star(self, u: str, v: str, w: str):
         """
         Legacy single-triple optimizer. Superseded by chain optimization in Phase 2.
+                
+        :param u: First terminal node label.
+        :param v: Second terminal node label.
+        :param w: Third terminal node label.
         """
         pass
 
@@ -734,17 +759,17 @@ class DTPSPResult(NamedTuple):
 def g2con_from_dt(dln_graph: Any, edge_to_faces: Dict, d_max: float, p1: bool = True, ear: bool =True, p2: bool = True, p3: bool = True, st: bool = True, verbose: bool = True):
     """
     Legacy wrapper for the DTPSPHeuristic class to maintain compatibility with existing code.
-    
-    :param dln: Delaunay graph.
-    :param pos: Original node positions.
-    :param edge_to_faces: Edge-to-face mapping.
-    :param d_max: Distance constraint.
+            
+    :param dln_graph: Delaunay graph object.
+    :param edge_to_faces: Mapping from edges to their common faces in the triangulation.
+    :param d_max: Maximum distance constraint for quantum repeaters.
     :param p1: Boolean to enable/disable Phase 1.
+    :param ear: Boolean to enable/disable the ADDEARS procedure for disconnected nodes.
     :param p2: Boolean to enable/disable Phase 2.
     :param p3: Boolean to enable/disable Phase 3.
     :param st: Boolean to enable/disable steinerization of all edges.
     :param verbose: Verbose output flag.
-    :return: Tuple of (graph, is_hamiltonian, total_length, boundary_nodes, edges).
+    :return: A DTPSPResult named tuple.
     """
     h = DTPSPHeuristic(dln_graph, d_max, verbose)
     h.set_edge_faces(edge_to_faces)

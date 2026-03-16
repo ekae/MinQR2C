@@ -74,11 +74,11 @@ class DelaunayGraph:
         return [str(v + 1) for v in self.hull.vertices]
 
 def init_delaunay_graph_data(gen_points):
-    """Create Delaunay triangulation graph from points and collect data.
-    
-    :param gen_points: Array of points   
-    :return DLN: DelaunayGraph object
-    :return pos: Dictionary of node positions
+    """
+    Create Delaunay triangulation graph from points and collect triangulation data.
+            
+    :param gen_points: NumPy array of (x, y) coordinates representing QCs.
+    :return: A tuple containing (DelaunayGraph object, node positions, face positions, face-to-edges mapping, edge-to-faces mapping).
     """
     DLN = DelaunayGraph(gen_points)
     # DLN.G = finalize_graph_creation(DLN.G)      

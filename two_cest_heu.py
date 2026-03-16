@@ -4,6 +4,15 @@ import numpy as np
 from graph_tools import *
 
 def find_fermat_point(p1, p2, p3):
+    """
+    Find the Fermat point of a triangle defined by three vertices.
+    The Fermat point minimizes the total distance to the three vertices.
+            
+    :param p1: First vertex as a Point object.
+    :param p2: Second vertex as a Point object.
+    :param p3: Third vertex as a Point object.
+    :return: The Fermat point as a Point object, or None if not found.
+    """
     def round_point(point,decimal_digit = 9):
     
         # print(point)
@@ -56,10 +65,10 @@ def find_equilateral_triangle_vertex(a, b, cw=1):
     """
     Find the third vertex of an equilateral triangle given two vertices.
     
-    :param a: First vertex
-    :param b: Second vertex
-    :param cw: Clockwise direction (1 for clockwise, -1 for counterclockwise)
-    :return: Third vertex as Point object
+    :param a: First vertex as a Point object.
+    :param b: Second vertex as a Point object.
+    :param cw: Clockwise direction (1 for clockwise, -1 for counterclockwise).
+    :return: Third vertex as Point object.
     """
     base_vector = LineString([a, b])
     rotated_vector = affinity.rotate(base_vector, 60 * cw, origin=(a.x, a.y))
@@ -67,6 +76,13 @@ def find_equilateral_triangle_vertex(a, b, cw=1):
 
 
 def calc_distance(p1, p2):
+    """
+    Calculate the Euclidean distance between two coordinate tuples.
+            
+    :param p1: First point as a tuple (x, y).
+    :param p2: Second point as a tuple (x, y).
+    :return: Euclidean distance.
+    """
     return math.sqrt((p1[0] - p2[0]) ** 2 + (p1[1] - p2[1]) ** 2)
 
 def calculate_angle(p1, p2, p3):
@@ -116,37 +132,45 @@ def triangle_angles(A, B, C):
     return angle_A, angle_B, angle_C
 
 def calc_steinernize_MST(Pa, Pb, Pc, R=1):
-        
-        # three_inputs = [(Pa.x, Pa.y), (Pb.x, Pb.y), (Pc.x, Pc.y)]
-        edges = [(Pa, Pb), (Pb, Pc)]
-        extra_discs = []
-        
-        for u, v in edges:
+    """
+    Calculate internal Steiner points for a Minimum Spanning Tree of three terminals.
             
-            x1, y1 = u.x, u.y
-            x2, y2 = v.x, v.y
-            dx, dy = (x2 - x1), (y2 - y1)
+    :param Pa: First terminal Point object.
+    :param Pb: Second terminal Point object.
+    :param Pc: Third terminal Point object.
+    :param R: Maximum distance constraint (radius).
+    :return: List of coordinates (x, y) for the inserted Steiner repeaters.
+    """
+    # three_inputs = [(Pa.x, Pa.y), (Pb.x, Pb.y), (Pc.x, Pc.y)]
+    edges = [(Pa, Pb), (Pb, Pc)]
+    extra_discs = []
+    
+    for u, v in edges:
+        
+        x1, y1 = u.x, u.y
+        x2, y2 = v.x, v.y
+        dx, dy = (x2 - x1), (y2 - y1)
 
-            # Prefer stored length; fall back to Euclidean if missing
-            L = math.hypot(dx, dy)
+        # Prefer stored length; fall back to Euclidean if missing
+        L = math.hypot(dx, dy)
 
-            if L <= R:
-                # Already within span; no extra discs needed
-                continue
+        if L <= R:
+            # Already within span; no extra discs needed
+            continue
 
-            # Number of interior points so that each gap <= lmax
-            # This formula works uniformly for all L:
-            # if lmax < L <= 2*lmax -> n = 1 (midpoint),
-            # if 2*lmax < L <= 3*lmax -> n = 2, etc.
-            n = math.ceil(L / R) - 1
+        # Number of interior points so that each gap <= lmax
+        # This formula works uniformly for all L:
+        # if lmax < L <= 2*lmax -> n = 1 (midpoint),
+        # if 2*lmax < L <= 3*lmax -> n = 2, etc.
+        n = math.ceil(L / R) - 1
 
-            # Parametric positions along the segment at equal spacing
-            step = 1.0 / (n + 1)
-            for i in range(1, n + 1):
-                t = i * step
-                extra_discs.append((x1 + dx * t, y1 + dy * t))
-                
-        return extra_discs
+        # Parametric positions along the segment at equal spacing
+        step = 1.0 / (n + 1)
+        for i in range(1, n + 1):
+            t = i * step
+            extra_discs.append((x1 + dx * t, y1 + dy * t))
+            
+    return extra_discs
 
 def circle_circle_intersection_nearest(C1, C2, R1, R2, Pa):
     """
@@ -191,19 +215,38 @@ def circle_circle_intersection_nearest(C1, C2, R1, R2, Pa):
         return Point(inter2)
     
 def calc_ijkF(Pa, Pb, Pc, Px, R):
+    """
+    Calculate the discrete hop counts (i, j, k) from a point Px to three terminals.
+            
+    :param Pa: Terminal A Point object.
+    :param Pb: Terminal B Point object.
+    :param Pc: Terminal C Point object.
+    :param Px: Reference point (e.g., Fermat point).
+    :param R: Maximum distance constraint.
+    :return: Tuple of three integers (iX, jX, kX).
+    """
 
-    PaPb = euclidean_distance((Pa.x,Pa.y),(Pb.x,Pb.y))
-    PaPc = euclidean_distance((Pa.x,Pa.y),(Pc.x,Pc.y))
-    PbPc = euclidean_distance((Pb.x,Pb.y),(Pc.x,Pc.y))
-    PaPx = euclidean_distance((Pa.x,Pa.y),(Px.x,Px.y))
-    PbPx = euclidean_distance((Pb.x,Pb.y),(Px.x,Px.y))
-    PcPx = euclidean_distance((Pc.x,Pc.y),(Px.x,Px.y))
+    PaPb = math.dist((Pa.x,Pa.y),(Pb.x,Pb.y))
+    PaPc = math.dist((Pa.x,Pa.y),(Pc.x,Pc.y))
+    PbPc = math.dist((Pb.x,Pb.y),(Pc.x,Pc.y))
+    PaPx = math.dist((Pa.x,Pa.y),(Px.x,Px.y))
+    PbPx = math.dist((Pb.x,Pb.y),(Px.x,Px.y))
+    PcPx = math.dist((Pc.x,Pc.y),(Px.x,Px.y))
     iX = math.ceil(PaPx/R)
     jX = math.ceil(PbPx/R)
     kX = math.ceil(PcPx/R)
     return iX, jX, kX
 
 def normalize_points(pa, pb, pc, R=1.0):
+    """
+    Normalize three points such that pb is at the origin and pc is on the x-axis.
+            
+    :param pa: First point coordinate tuple.
+    :param pb: Second point coordinate tuple (becomes origin).
+    :param pc: Third point coordinate tuple (rotated to x-axis).
+    :param R: Distance value to scale proportionally.
+    :return: Tuple of (pa_norm, pb_norm, pc_norm, scaled_R).
+    """
     pb = np.array(pb, dtype=float)
     pc = np.array(pc, dtype=float)
     pa = np.array(pa, dtype=float)
