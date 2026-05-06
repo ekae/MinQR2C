@@ -612,20 +612,26 @@ class DTPSPHeuristic:
         
         i_f, j_f, k_f = get_ijk(pa, pb, pc, pf, self.d_max)
         t_base = i_f + j_f + k_f - 2
+
+        sequences = [
+                    (pa, pb, pc),
+                    (pb, pa, pc),
+                    (pc, pa, pb)
+                    ]
         
         # Trial configurations based on discrete cost offsets
         params = [
             (i_f-2, j_f, k_f), (i_f-3, j_f, k_f+1), (i_f-4, j_f, k_f+2), (i_f-3, j_f+1, k_f),
             (i_f-1, j_f, k_f), (i_f-2, j_f, k_f+1), (i_f-3, j_f, k_f+2), (i_f-2, j_f+1, k_f)
         ]
-        
-        for i, p in enumerate(params):
-            if sum(p) == (t_base + (0 if i < 4 else 1)):
-                ri, rj, rk = self._calc_eq6_normalize(pa, pb, pc, p[0], p[1], p[2], t_base)
-                if ri is not None:
-                    p_j = circle_circle_intersection_nearest(pb, pc, rj*self.d_max, rk*self.d_max, pa)
-                    if p_j: 
-                        return (t_base + (0 if i < 4 else 1) - 2, p_j)
+        for pa, pb, pc in sequences:
+            for i, p in enumerate(params):
+                if sum(p) == (t_base + (0 if i < 4 else 1)):
+                    ri, rj, rk = self._calc_eq6_normalize(pa, pb, pc, p[0], p[1], p[2], t_base)
+                    if ri is not None:
+                        p_j = circle_circle_intersection_nearest(pb, pc, rj*self.d_max, rk*self.d_max, pa)
+                        if p_j: 
+                            return (t_base + (0 if i < 4 else 1) - 2, p_j)
                         
         return t_base, pf
 
